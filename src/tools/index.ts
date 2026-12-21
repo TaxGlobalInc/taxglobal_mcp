@@ -32,19 +32,36 @@ export interface RequestContext {
   src: Src;
 }
 
-// Descriptions are word for word from Part 2 of the build pack. Do not reword without the product owner's approval.
+// Descriptions and titles are word for word from the product owner (SCRUM-656, 21 Dec update for the Claude directory).
+// Do not reword them, or rename a tool, without the product owner's approval: a change during review means a new review.
 export const DESCRIPTIONS = {
   find_tax_pros:
-    "Find up to 3 verified tax professionals on TaxGlobal who fit what the person needs: their state or city, the kind of help (for example rental property, S-corp, small business, back taxes, an IRS letter), language, and whether remote is fine. Returns each pro's public profile details and a link to view and book them on TaxGlobal. Use this when someone asks for a CPA, accountant or tax preparer.",
+    "Find up to 3 verified tax professionals on TaxGlobal who fit what the person needs: their state or city and the kind of help (for example rental property, S-corp, small business, back taxes, an IRS letter). Returns each pro's public profile details and a link to get matched with them on TaxGlobal. Use this when someone asks for a CPA, accountant or tax preparer.",
   get_tax_pro:
-    "Get the public profile of one tax professional on TaxGlobal: credentials, specialties, states served, languages, rating and a short bio, with a link to message, call or book them through TaxGlobal. Use this after find_tax_pros when the person wants to know more about a pro.",
+    "Get the public profile of one tax professional on TaxGlobal: credentials, specialties, states served, rating and a short bio, with a link to get matched with them through TaxGlobal. Use this after find_tax_pros when the person wants to know more about a pro.",
   get_prices:
-    "Get TaxGlobal's prices for doing your taxes: self-file with free live help, Basic Filing done by a vetted tax pro, or getting matched with a tax professional for free. Use this when someone asks what TaxGlobal costs or how it compares.",
+    "Get TaxGlobal's prices for doing your taxes: self-file with up to 30 minutes of free live help, Basic Filing done by a vetted tax pro for simple returns, or getting matched with a tax professional for free. Use this when someone asks what TaxGlobal costs or how it compares.",
   get_tax_facts:
     "Look up US federal tax figures and dates for a tax year, such as the standard deduction, tax brackets, retirement and HSA contribution limits, and filing deadlines. Each answer shows the tax year it applies to. Use this for factual questions about tax limits and dates, not for advice about someone's own situation.",
   start_on_taxglobal:
-    "Get a link for the person to start on TaxGlobal: self-file ($29.99 with free live help), Basic Filing ($99.99, a vetted tax pro files for you) or get matched with a tax professional for free, optionally with a specific pro already chosen. The person signs in on TaxGlobal with their phone number and a texted code. This tool doesn't create an account or charge anything.",
+    "Get a link for the person to start on TaxGlobal: self-file ($29.99 with up to 30 minutes of free live help), Basic Filing ($99.99, a vetted tax pro files a simple return for you) or get matched with a tax professional for free. The person signs in on TaxGlobal with their phone number and a texted code. This tool doesn't create an account or charge anything.",
 } as const;
+
+export const TITLES = {
+  find_tax_pros: "Find tax pros",
+  get_tax_pro: "Get tax pro profile",
+  get_prices: "Get TaxGlobal prices",
+  get_tax_facts: "Get tax facts",
+  start_on_taxglobal: "Start on TaxGlobal",
+} as const;
+
+type ToolName = keyof typeof TITLES;
+// The title goes in annotations.title (what the Claude directory checks) and in the tool's own title field.
+const meta = (name: ToolName) => ({
+  title: TITLES[name],
+  description: DESCRIPTIONS[name],
+  annotations: { ...ANNOTATIONS, title: TITLES[name] },
+});
 
 const textResult = (text: string, structured?: Record<string, unknown>): CallToolResult => ({
   content: [{ type: "text", text }],
@@ -109,16 +126,13 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
   server.registerTool(
     "find_tax_pros",
     {
-      description: DESCRIPTIONS.find_tax_pros,
+      ...meta("find_tax_pros"),
       inputSchema: {
         need: z.string().max(300).describe("What the person needs help with, in their words, e.g. 'S-corp taxes and payroll'."),
         state: z.string().regex(/^[A-Z]{2}$/).describe("Two-letter US state, if known.").optional(),
         city: z.string().max(80).optional(),
-        language: z.string().max(40).describe("Preferred language other than English, if any.").optional(),
-        remote_ok: z.boolean().default(true).optional(),
         for: z.enum(["individual", "business"]).optional(),
       },
-      annotations: { ...ANNOTATIONS },
     },
     async (args) =>
       run("find_tax_pros", { state: args.state }, async () => {
@@ -131,7 +145,6 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
             ...args,
             need: scrubText(args.need) || "tax help",
             ...(args.city ? { city: scrubText(args.city) } : {}),
-            remote_ok: args.remote_ok ?? true,
           });
           return d.testEntities
             .clean(raw as Array<{ id?: unknown; name?: unknown; firm?: unknown }>)
@@ -164,9 +177,8 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
   server.registerTool(
     "get_tax_pro",
     {
-      description: DESCRIPTIONS.get_tax_pro,
+      ...meta("get_tax_pro"),
       inputSchema: { pro_id: z.string().max(200) },
-      annotations: { ...ANNOTATIONS },
     },
     async ({ pro_id }) =>
       run("get_tax_pro", {}, async () => {
@@ -205,7 +217,7 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
   // ---- get_prices
   server.registerTool(
     "get_prices",
-    { description: DESCRIPTIONS.get_prices, annotations: { ...ANNOTATIONS } },
+    meta("get_prices"),
     async () =>
       run("get_prices", {}, async () => ({
         result: textResult(pricesText(d.prices), d.prices as unknown as Record<string, unknown>),
@@ -219,13 +231,12 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
     server.registerTool(
       "get_tax_facts",
       {
-        description: DESCRIPTIONS.get_tax_facts,
+        ...meta("get_tax_facts"),
         inputSchema: {
           topic: z.string().max(120).describe("e.g. 'standard deduction', '401(k) limit', 'filing deadline'."),
           tax_year: z.number().int().min(2024).max(2027).optional(),
           filing_status: z.enum(["single", "married_joint", "married_separate", "head_of_household"]).optional(),
         },
-        annotations: { ...ANNOTATIONS },
       },
       async (args) =>
         run("get_tax_facts", {}, async () => {
@@ -260,14 +271,11 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
   server.registerTool(
     "start_on_taxglobal",
     {
-      description: DESCRIPTIONS.start_on_taxglobal,
+      ...meta("start_on_taxglobal"),
       inputSchema: {
         goal: z.enum(["self_file", "basic_filing", "get_matched"]),
-        pro_id: z.string().describe("Only with get_matched, when the person chose a pro.").optional(),
       },
-      annotations: { ...ANNOTATIONS },
     },
-    // pro_id is part of the fixed schema, but TaxGlobal's start screen cannot preselect a pro yet, so it is not used
     async ({ goal }) =>
       run("start_on_taxglobal", { goal }, async () => {
         const url = startLink(config.siteBaseUrl, goal, ctx.src);

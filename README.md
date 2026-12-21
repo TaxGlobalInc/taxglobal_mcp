@@ -23,15 +23,13 @@ matches. You sign in and continue on TaxGlobal; the connector never asks for per
 All four tools are read-only and take no sign-in. Each answer ends with "General information, not tax advice."
 
 ### `find_tax_pros`
-Finds up to 3 verified tax professionals who fit what you need, with their public profile details and a link to view and book them on TaxGlobal.
+Finds up to 3 verified tax professionals who fit what you need (state or city and the kind of help), with their public profile details and a link to get matched with them on TaxGlobal.
 
 | Input | Type | Notes |
 |---|---|---|
 | `need` (required) | text, up to 300 characters | What you need help with, for example "S-corp taxes and payroll" |
 | `state` | two-letter US state | For example `TX` |
 | `city` | text, up to 80 characters | |
-| `language` | text, up to 40 characters | Accepted; not used to filter yet |
-| `remote_ok` | true or false | Accepted; not used to filter yet |
 | `for` | `individual` or `business` | |
 
 Example: `{ "need": "rental property taxes", "state": "TX" }` returns, for each pro, fields such as `name`, `firm`, `credentials`,
@@ -39,8 +37,8 @@ Example: `{ "need": "rental property taxes", "state": "TX" }` returns, for each 
 in or serve that state are returned, which can be fewer than 3. If nothing fits, the list is empty and the link goes to free matching.
 
 ### `get_tax_pro`
-Gets one tax professional's public profile: credentials, specialties, states served, rating and a short bio, with a link to message,
-call or book them through TaxGlobal.
+Gets one tax professional's public profile: credentials, specialties, states served, rating and a short bio, with a link to get
+matched with them through TaxGlobal.
 
 | Input | Type | Notes |
 |---|---|---|
@@ -61,7 +59,6 @@ account or charge anything.
 | Input | Type | Notes |
 |---|---|---|
 | `goal` (required) | `self_file`, `basic_filing` or `get_matched` | |
-| `pro_id` | text | Accepted; not used in the link yet |
 
 Example: `{ "goal": "basic_filing" }` returns `https://www.taxglobal.com/get-started?option=wefile&src=...`.
 

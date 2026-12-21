@@ -1,6 +1,6 @@
 // MCP-T2: protocol. Tool names, descriptions, input schemas and annotations. (MCP Inspector: see README.)
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DESCRIPTIONS } from "../src/tools/index.js";
+import { DESCRIPTIONS, TITLES } from "../src/tools/index.js";
 import { SERVER_INSTRUCTIONS } from "../src/constants.js";
 import { connect, startMockBackend, startTarget, type MockBackend, type Target } from "./helpers.js";
 
@@ -33,7 +33,8 @@ describe("MCP-T2", () => {
       ["find_tax_pros", "get_prices", "get_tax_facts", "get_tax_pro", "start_on_taxglobal"],
     );
     for (const t of tools) {
-      expect(t.annotations).toMatchObject(ANN);
+      expect(t.annotations).toMatchObject({ ...ANN, title: TITLES[t.name as keyof typeof TITLES] });
+      expect(t.title).toBe(TITLES[t.name as keyof typeof TITLES]);
       expect(t.description).toBe(DESCRIPTIONS[t.name as keyof typeof DESCRIPTIONS]);
     }
   });
@@ -48,8 +49,8 @@ describe("MCP-T2", () => {
     expect(find.properties.need).toMatchObject({ type: "string", maxLength: 300 });
     expect(find.properties.state).toMatchObject({ type: "string", pattern: "^[A-Z]{2}$" });
     expect(find.properties.city).toMatchObject({ maxLength: 80 });
-    expect(find.properties.language).toMatchObject({ maxLength: 40 });
-    expect(find.properties.remote_ok).toMatchObject({ type: "boolean", default: true });
+    // language and remote_ok were removed (21 Dec): the platform has no data for them
+    expect(Object.keys(find.properties).sort()).toEqual(["city", "for", "need", "state"]);
     expect(find.properties.for.enum).toEqual(["individual", "business"]);
 
     expect(by.get_tax_pro!.required).toEqual(["pro_id"]);
@@ -64,6 +65,7 @@ describe("MCP-T2", () => {
     const start = by.start_on_taxglobal!;
     expect(start.required).toEqual(["goal"]);
     expect(start.properties.goal.enum).toEqual(["self_file", "basic_filing", "get_matched"]);
+    expect(Object.keys(start.properties)).toEqual(["goal"]);
     expect(start.additionalProperties).toBe(false);
 
     expect(Object.keys(by.get_prices!.properties ?? {})).toEqual([]);

@@ -59,10 +59,10 @@ describe("MCP-T6 links", () => {
       const matched = (await c.callTool({ name: "start_on_taxglobal", arguments: { goal: "get_matched" } })).structuredContent as { url: string };
       expect(matched.url).toBe(`https://taxglobal.com/get-started?option=match&src=${src}`);
     }
-    // pro_id is accepted but cannot be passed on (no preselect on the start screen), and nothing from it reaches the link
+    // pro_id is no longer an input (21 Dec). A client that still sends it never gets anything from it into the link.
     const c = await connect(t.url, "Claude", "Claude-User");
-    const m = (await c.callTool({ name: "start_on_taxglobal", arguments: { goal: "get_matched", pro_id: "x&evil=1" } })).structuredContent as { url: string };
-    expect(m.url).toBe("https://taxglobal.com/get-started?option=match&src=mcp_claude");
+    const m = await c.callTool({ name: "start_on_taxglobal", arguments: { goal: "get_matched", pro_id: "x&evil=1" } });
+    expect(JSON.stringify(m)).not.toContain("evil");
     await t.close();
   });
 

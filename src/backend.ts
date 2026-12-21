@@ -13,8 +13,6 @@ export interface MatchInput {
   need: string;
   state?: string;
   city?: string;
-  language?: string;
-  remote_ok?: boolean;
   for?: "individual" | "business";
 }
 
@@ -70,8 +68,6 @@ export class HttpBackend implements Backend {
         need: input.need,
         state: input.state,
         city: input.city,
-        language: input.language,
-        remoteOk: input.remote_ok ?? true,
         for: input.for,
       }),
     });
