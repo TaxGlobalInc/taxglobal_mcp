@@ -1,0 +1,11 @@
+{
+  "name": "taxglobal",
+  "description": "Find a verified tax pro, see TaxGlobal's prices and get started on TaxGlobal.",
+  "version": "1.0.0",
+  "author": { "name": "TaxGlobal", "email": "support@taxglobal.com" },
+  "homepage": "https://www.taxglobal.com",
+  "repository": "https://github.com/TaxGlobalInc/taxglobal_mcp",
+  "license": "MIT",
+  "keywords": ["tax", "cpa", "tax-professional", "taxes", "accounting", "small-business"],
+  "logo": "assets/logo.svg"
+}

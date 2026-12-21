@@ -1,0 +1,12 @@
+{
+  "name": "taxglobal",
+  "owner": { "name": "TaxGlobal", "email": "support@taxglobal.com" },
+  "metadata": { "description": "TaxGlobal plugins for AI assistants" },
+  "plugins": [
+    {
+      "name": "taxglobal",
+      "source": "plugins/taxglobal",
+      "description": "Find a verified tax pro, see TaxGlobal's prices and get started on TaxGlobal."
+    }
+  ]
+}

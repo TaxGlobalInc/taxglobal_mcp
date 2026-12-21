@@ -1,0 +1,33 @@
+{
+  "name": "taxglobal-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TaxGlobal public, read-only MCP server (SCRUM-656)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:load": "LOAD_SECONDS=300 LOAD_RPS=10 vitest run test/t4-speed.test.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1180.0",
+    "@aws-sdk/client-ssm": "^3.1180.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

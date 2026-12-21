@@ -1,0 +1,39 @@
+# prices.yaml - must match taxglobal.com/pricing. The product owner approves every change.
+version: prices-2026-12b
+options:
+  - id: self_file
+    name: Self-file
+    price: "$29.99"
+    billing: One-time fee for the tax year
+    includes:
+      - Federal and state return
+      - 3 years of audit protection
+      - Free live help from a tax pro while you file, up to 30 minutes
+  - id: basic_filing
+    name: Basic Filing
+    price: "$99.99"
+    billing: Per return, state included
+    includes:
+      - A vetted tax pro prepares and files your return
+      - For basic returns, including itemized deductions and a few investment accounts
+    # Approved scope (9 Dec, SCRUM-673): the same list as the /basic-filing page
+    not_included:
+      - Self-employment, gig or business income (Schedule C, 1099-NEC, business 1099-K)
+      - Rental property (Schedule E)
+      - K-1s from a partnership, S corp or trust
+      - Crypto or options trades
+      - Stock options and ESPPs
+      - More than one state
+      - Foreign rental or business income
+      - Foreign mutual funds
+      - The year you arrived in or left the US
+      - Amended or prior-year returns
+    not_included_note: For any of these, get matched with a tax professional for free instead.
+  - id: get_matched
+    name: Get matched
+    price: Free
+    includes:
+      - Matched with tax and accounting professionals for personal and business taxes
+      - 6,500+ verified professionals on TaxGlobal
+      - Each professional sets their own fee
+note: General information, not tax advice.

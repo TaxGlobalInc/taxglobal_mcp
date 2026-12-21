@@ -1,0 +1,6 @@
+{
+  "_comment": "Providers that must never appear in results (SCRUM-656 rule). Names are matched after lower-casing and stripping punctuation. Add ids once the staging and production lists are known.",
+  "ids": [],
+  "names": ["zendes corporation", "anns entity"],
+  "patterns": ["\\b(test|demo|dummy|sample)\\b"]
+}

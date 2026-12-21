@@ -1,0 +1,130 @@
+# Deploys the TaxGlobal connector to STAGING only. Production has its own workflow, deploy-prod.yml.
+#
+# Runs on every push to `development` (the staging branch, same convention as the other TaxGlobal repos) and on demand.
+# Needs repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (same as the Tax Engine pipeline) for a user
+# that may push to ECR repo taxglobal-mcp-stg, register task definitions, pass the two taxglobal-stg roles and update
+# service taxglobal-mcp-stg. Optional repository variable MCP_STG_URL (for example https://mcp-stg.taxglobal.co) turns
+# on the smoke test after the deploy.
+name: deploy-stg
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to deploy to staging (leave empty for development)"
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: deploy-mcp-stg
+  cancel-in-progress: false
+
+env:
+  ECR_REPOSITORY: taxglobal-mcp-stg
+  CLUSTER: taxglobal-stg-ecs
+  SERVICE: taxglobal-mcp-stg
+  CONTAINER_NAME: mcp
+  TASK_DEFINITION_FILE: deploy/stg/task-definition.json
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: Deploy to staging
+    needs: test
+    runs-on: ubuntu-latest
+    environment: stg
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      # The repository holds a placeholder instead of the AWS account id; fill it in from the credentials in use
+      - name: Fill in the AWS account id
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+          sed -i "s/__ACCOUNT_ID__/${ACCOUNT_ID}/g" "$TASK_DEFINITION_FILE"
+          grep -q "__ACCOUNT_ID__" "$TASK_DEFINITION_FILE" && { echo "::error::placeholder left in task definition"; exit 1; } || true
+
+      # Fail early, with a clear message, when the ECS service has not been created yet
+      - name: Check the staging service exists
+        run: |
+          STATUS=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[0].status' --output text 2>/dev/null || true)
+          if [ "$STATUS" != "ACTIVE" ]; then
+            echo "::error::ECS service $SERVICE is not active in cluster $CLUSTER (status: '${STATUS:-missing}'). Create it first."
+            exit 1
+          fi
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tags are immutable in this repository, so each build gets a unique tag
+      - name: Build and push image
+        id: build
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          IMAGE_TAG="$(git rev-parse HEAD)-${RUN_NUMBER}"
+          docker build -t "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" .
+          docker push "$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          echo "image=$REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+
+      # The task definition in the repo is the source of truth (environment, roles, logs); only the image changes
+      - name: Render task definition with the new image
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ env.TASK_DEFINITION_FILE }}
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.build.outputs.image }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.CLUSTER }}
+          service: ${{ env.SERVICE }}
+          # The service was created with 0 tasks (no image existed yet); each deploy runs 1 task on staging
+          desired-count: 1
+          wait-for-service-stability: true
+
+      - name: Smoke test
+        if: ${{ vars.MCP_STG_URL != '' }}
+        env:
+          URL: ${{ vars.MCP_STG_URL }}
+        run: |
+          curl -fsS "$URL/health"
+          echo
+          curl -fsS "$URL/mcp" -X POST \
+            -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_prices","arguments":{}}}' \
+            | grep -q '"\$29.99' && echo "get_prices ok"

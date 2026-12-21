@@ -1,0 +1,43 @@
+{
+  "family": "taxglobal-mcp-stg",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
+  "executionRoleArn": "arn:aws:iam::__ACCOUNT_ID__:role/taxglobal-stg-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::__ACCOUNT_ID__:role/taxglobal-stg-task-mcp",
+  "containerDefinitions": [
+    {
+      "name": "mcp",
+      "image": "__ACCOUNT_ID__.dkr.ecr.us-east-1.amazonaws.com/taxglobal-mcp-stg:bootstrap",
+      "essential": true,
+      "portMappings": [{ "containerPort": 3000, "hostPort": 3000, "protocol": "tcp", "name": "mcp-3000-tcp" }],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "3000" },
+        { "name": "BACKEND_BASE_URL", "value": "https://api-stg.taxglobal.co" },
+        { "name": "SITE_BASE_URL", "value": "https://www-stg.taxglobal.co" },
+        { "name": "SERVICE_KEY_SECRET_ARN", "value": "arn:aws:secretsmanager:us-east-1:__ACCOUNT_ID__:secret:taxglobal-mcp/stg/service-key-sKRlIh" },
+        { "name": "MCP_ENABLED_SSM_PARAM", "value": "/taxglobal-mcp/stg/MCP_ENABLED" },
+        { "name": "TRUST_PROXY_HOPS", "value": "1" },
+        { "name": "AWS_REGION", "value": "us-east-1" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 15
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/taxglobal-mcp-stg",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "mcp"
+        }
+      }
+    }
+  ]
+}
