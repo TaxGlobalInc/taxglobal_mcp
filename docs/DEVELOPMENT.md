@@ -46,7 +46,7 @@ In production the key comes from Secrets Manager (`SERVICE_KEY_SECRET_ARN`); `BA
 | `MCP_ENABLED_SSM_PARAM` | | SSM parameter for the kill switch; unset means always on. Read every 30 s |
 | `FACTS_BASE_URL` | | enables `get_tax_facts` |
 | `SITE_BASE_URL` | `https://taxglobal.com` | used in links |
-| `RATE_LIMIT_PER_IP` / `RATE_LIMIT_PER_CLIENT` | 60 / 600 per minute | 0 turns a limit off (load tests on staging only) |
+| `RATE_LIMIT_PER_IP` / `RATE_LIMIT_PER_ASSISTANT_IP` / `RATE_LIMIT_PER_CLIENT` | 60 / 600 / 1200 per minute | Per IP for unknown clients; per IP for a known assistant (ChatGPT, Claude, Muse, Grok, Instinct), whose users share IPs; ceiling per client name. 0 turns a limit off (load tests on staging only) |
 | `CACHE_TTL_MS` | 600000 | 10 minutes |
 | `TRUST_PROXY_HOPS` | 1 | ALB in front |
 
@@ -92,7 +92,7 @@ After each assistant, read the logs for `client_seen` lines. They list each dist
 ## Known limits and risks
 
 - **Client name in a stateless server.** The client name is sent only on `initialize`. A stateless server does not see it on `tools/call`, so the name is taken from `clientInfo` when present, then the `x-mcp-client` header, then the `User-Agent`. With the SDK test client the User-Agent is `node`, which maps to `mcp_other`. What ChatGPT, Claude, Muse and Grok Bot actually send must be checked in testing. If their User-Agents are not distinctive, `src` will be `mcp_other` for them; the options then are sessions (against the ticket) or one URL per platform.
-- **Rate limit per IP.** Platforms call from their own egress addresses, so many users share one IP. 60 a minute per IP may be too low for ChatGPT or Claude. Watch `rate_limited` in the logs after launch.
+- **Rate limit per IP.** Platforms call from their own egress addresses, so many users share one IP. A known assistant (its client name maps to a `src` other than `mcp_other`) gets 600 a minute per IP instead of 60, with a ceiling of 1200 a minute per client name. The client name can be claimed by anyone, so the per-client ceiling is what bounds it. Watch `rate_limited` in the logs after launch.
 - **Cache keys.** Free text is hashed in the cache key and never logged. The `need` text is sent to the platform API; the platform must not log it either.
 - **Test entities** are filtered by a list and a name pattern (`test|demo|dummy|sample`) in `config/test-entities.json`. The real staging and production ids still need to be added.
 - Wording: this server's own text never says "enrolled agent", "EA", "agent" or "our team" for Basic Filing. A pro's own credentials (for example "EA") come from the platform and are shown as the pro's credential.

@@ -73,7 +73,7 @@ Example: `{ "goal": "basic_filing" }` returns `https://www.taxglobal.com/get-sta
 ## Access requirements
 
 None. No account, sign-in or payment is needed: the connector is public and read-only, with no personal or tax data. It covers
-tax professionals in the US and TaxGlobal's prices. Rate limit of about 60 requests a minute per IP; over the limit, tools return a
+tax professionals in the US and TaxGlobal's prices. Rate limit of about 60 requests a minute per IP (600 for a known AI assistant, whose users share its IP addresses); over the limit, tools return a
 short "try again in a minute" message. Results are general information, not tax advice. To act on a result, you continue on
 TaxGlobal, signing in with your phone number and a texted code.
 

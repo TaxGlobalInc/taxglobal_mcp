@@ -25,6 +25,7 @@ const app = createApp({
   prices: loadPrices(),
   killSwitch,
   ipLimiter: new RateLimiter(config.rateLimitPerIpPerMinute),
+  assistantIpLimiter: new RateLimiter(config.rateLimitPerAssistantIpPerMinute),
   clientLimiter: new RateLimiter(config.rateLimitPerClientPerMinute),
   cache: new TtlCache(config.cacheTtlMs, config.cacheMaxEntries),
   testEntities: TestEntityFilter.fromFile(config.testEntitiesFile),

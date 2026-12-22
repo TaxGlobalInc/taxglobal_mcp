@@ -18,6 +18,8 @@ export interface Config {
   cacheMaxEntries: number;
   /** 0 turns the limit off (load tests on staging only). */
   rateLimitPerIpPerMinute: number;
+  /** Per IP for a known assistant: many of its users share a few of the assistant's IP addresses. */
+  rateLimitPerAssistantIpPerMinute: number;
   rateLimitPerClientPerMinute: number;
   trustProxyHops: number;
   backendTimeoutMs: number;
@@ -44,7 +46,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cacheTtlMs: int(env.CACHE_TTL_MS, 10 * 60_000),
     cacheMaxEntries: int(env.CACHE_MAX_ENTRIES, 1000),
     rateLimitPerIpPerMinute: int(env.RATE_LIMIT_PER_IP, 60),
-    rateLimitPerClientPerMinute: int(env.RATE_LIMIT_PER_CLIENT, 600),
+    rateLimitPerAssistantIpPerMinute: int(env.RATE_LIMIT_PER_ASSISTANT_IP, 600),
+    rateLimitPerClientPerMinute: int(env.RATE_LIMIT_PER_CLIENT, 1200),
     trustProxyHops: int(env.TRUST_PROXY_HOPS, 1),
     backendTimeoutMs: int(env.BACKEND_TIMEOUT_MS, 8_000),
     testEntitiesFile: env.TEST_ENTITIES_FILE ?? "config/test-entities.json",

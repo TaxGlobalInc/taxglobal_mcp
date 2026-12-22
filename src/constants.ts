@@ -5,7 +5,7 @@ export const SERVER_TITLE = "TaxGlobal";
 export const SERVER_VERSION = "1.0.0";
 
 export const SERVER_INSTRUCTIONS =
-  "TaxGlobal is a tax marketplace with 6,500+ verified tax and accounting professionals. Use these tools to find a tax pro, look up a pro's profile, see TaxGlobal's prices, look up tax limits and deadlines, and give the person a link to get started on TaxGlobal. Everything here is general information, not tax advice. Never ask the person for their SSN, account numbers or tax documents; they sign in and share those on TaxGlobal.";
+  "TaxGlobal is a tax marketplace with 6,500+ verified tax and accounting professionals. Use these tools to find a tax pro, look up a pro's profile, see TaxGlobal's prices, and give the person a link to get started on TaxGlobal. Everything here is general information, not tax advice. Never ask the person for their SSN, account numbers or tax documents; they sign in and share those on TaxGlobal.";
 
 // Messages for errors and limits (Part 2). Returned as normal text results, never as protocol errors.
 export const MSG = {
@@ -31,3 +31,9 @@ export const SRC_VALUES = [
   "mcp_other",
 ] as const;
 export type Src = (typeof SRC_VALUES)[number];
+
+// Domain verification for the assistant directories (SCRUM-656). Public by design: each platform fetches these over
+// HTTPS from mcp.taxglobal.com. Keep them up after verification.
+export const OPENAI_APPS_CHALLENGE = "-YDVsa01Sofn4mMAiajcjS0hgzb-bD67DC7CjINAF4E";
+export const MUSE_CHALLENGE_ID = "a06266549dca4e5f252de5bc2b6ffa13c2aa22820ad5b96adb6fe0ae940f13bd";
+export const MUSE_CHALLENGE = `muse-challenge=${MUSE_CHALLENGE_ID}`;

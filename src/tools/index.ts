@@ -20,6 +20,8 @@ export interface Deps {
   prices: Prices;
   killSwitch: KillSwitch;
   ipLimiter: RateLimiter;
+  /** Per-IP limit for calls from a known assistant (ChatGPT, Claude, Muse, Grok, Instinct), whose users share IPs. */
+  assistantIpLimiter: RateLimiter;
   clientLimiter: RateLimiter;
   cache: TtlCache<unknown>;
   testEntities: TestEntityFilter;
@@ -32,7 +34,8 @@ export interface RequestContext {
   src: Src;
 }
 
-// Descriptions and titles are word for word from the product owner (SCRUM-656, 21 Dec update for the Claude directory).
+// Descriptions and titles are word for word from the product owner (SCRUM-656, 21 Dec update for the Claude directory;
+// 22 Dec: start_on_taxglobal and its goal input reworded after OpenAI's scan).
 // Do not reword them, or rename a tool, without the product owner's approval: a change during review means a new review.
 export const DESCRIPTIONS = {
   find_tax_pros:
@@ -44,7 +47,7 @@ export const DESCRIPTIONS = {
   get_tax_facts:
     "Look up US federal tax figures and dates for a tax year, such as the standard deduction, tax brackets, retirement and HSA contribution limits, and filing deadlines. Each answer shows the tax year it applies to. Use this for factual questions about tax limits and dates, not for advice about someone's own situation.",
   start_on_taxglobal:
-    "Get a link for the person to start on TaxGlobal: self-file ($29.99 with up to 30 minutes of free live help), Basic Filing ($99.99, a vetted tax pro files a simple return for you) or get matched with a tax professional for free. The person signs in on TaxGlobal with their phone number and a texted code. This tool doesn't create an account or charge anything.",
+    "Get a link for the person to start on TaxGlobal with one of three options: self_file (they prepare and file their own return online), basic_filing (a vetted tax pro prepares and files a simple return for them) or get_matched (they are matched with a tax professional). Use this when someone wants to get started on TaxGlobal or asks for the link. The person signs in on TaxGlobal with their phone number and a texted code. This tool only returns a link; it doesn't create an account or charge anything.",
 } as const;
 
 export const TITLES = {
@@ -100,7 +103,8 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
         log("disabled", 0);
         return textResult(MSG.killSwitch);
       }
-      if (!d.ipLimiter.allow(ctx.ip) || !d.clientLimiter.allow(ctx.clientName)) {
+      const ipLimiter = ctx.src === "mcp_other" ? d.ipLimiter : d.assistantIpLimiter;
+      if (!ipLimiter.allow(ctx.ip) || !d.clientLimiter.allow(ctx.clientName)) {
         log("rate_limited", 0);
         return textResult(MSG.rateLimited);
       }
@@ -159,10 +163,11 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
                 `Found ${pros.length} tax pro${pros.length === 1 ? "" : "s"} on TaxGlobal:`,
                 ...pros.map(
                   (p, i) =>
-                    `${i + 1}. ${p.name}${p.firm ? `, ${p.firm}` : ""}${p.location ? ` (${p.location})` : ""}` +
+                    `${i + 1}. ${p.name}${p.firm ? `, ${p.firm}` : ""}${p.location ? ` (${p.location})` : ""}. ID: ${p.id}` +
                     `${p.states_served?.length ? `. Serves: ${p.states_served.join(", ")}` : ""}` +
                     `${p.specialties?.length ? `. Specialties: ${p.specialties.join(", ")}` : ""}` +
                     `${p.rating ? `. Rating ${p.rating}${p.review_count ? ` (${p.review_count} reviews)` : ""}` : ""}` +
+                    `${p.about ? `. About: ${p.about}` : ""}` +
                     `${p.profile_url ? `. ${p.profile_url}` : ""}`,
                 ),
                 `See more on TaxGlobal: ${seeMore}`,
@@ -182,6 +187,9 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
     },
     async ({ pro_id }) =>
       run("get_tax_pro", {}, async () => {
+        // The number alone ("12167") is accepted as well as the id shown in find_tax_pros ("pro_12167")
+        pro_id = pro_id.trim();
+        if (/^\d{1,12}$/.test(pro_id)) pro_id = `pro_${pro_id}`;
         if (!/^[A-Za-z0-9_-]{1,64}$/.test(pro_id)) {
           return { result: textResult(MSG.proNotFound), count: 0, status: "not_found" };
         }
@@ -273,7 +281,9 @@ export function registerTools(server: McpServer, d: Deps, ctx: RequestContext): 
     {
       ...meta("start_on_taxglobal"),
       inputSchema: {
-        goal: z.enum(["self_file", "basic_filing", "get_matched"]),
+        goal: z
+          .enum(["self_file", "basic_filing", "get_matched"])
+          .describe("Which option the person chose: self_file, basic_filing or get_matched. Use get_matched if they aren't sure."),
       },
     },
     async ({ goal }) =>

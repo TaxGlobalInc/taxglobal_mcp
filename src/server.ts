@@ -2,7 +2,15 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import express, { type Express, type Request } from "express";
 import { cleanClientName, srcForClient } from "./clientmap.js";
-import { SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_TITLE, SERVER_VERSION } from "./constants.js";
+import {
+  MUSE_CHALLENGE,
+  MUSE_CHALLENGE_ID,
+  OPENAI_APPS_CHALLENGE,
+  SERVER_INSTRUCTIONS,
+  SERVER_NAME,
+  SERVER_TITLE,
+  SERVER_VERSION,
+} from "./constants.js";
 import { registerTools, type Deps, type RequestContext } from "./tools/index.js";
 
 export function buildMcpServer(deps: Deps, ctx: RequestContext): McpServer {
@@ -34,6 +42,16 @@ export function createApp(deps: Deps): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  // Domain verification files: the value only, as plain text, HTTP 200, no redirect
+  const plain = (value: string) => (_req: Request, res: express.Response) => {
+    res.status(200).type("text/plain; charset=utf-8").set("Cache-Control", "no-store").send(value);
+  };
+  app.get("/.well-known/openai-apps-challenge", plain(OPENAI_APPS_CHALLENGE));
+  app.get(
+    [`/.well-known/muse-challenge/${MUSE_CHALLENGE_ID}`, `/.well-known/muse-challenge/${MUSE_CHALLENGE_ID}.txt`],
+    plain(MUSE_CHALLENGE),
+  );
 
   app.post("/mcp", async (req, res) => {
     const clientName = clientNameOf(req);

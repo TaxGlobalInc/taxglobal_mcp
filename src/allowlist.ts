@@ -16,10 +16,11 @@ export const PUBLIC_LIST_FIELDS = [
   "rating",
   "review_count",
   "states_served",
+  "about",
   "profile_url",
 ] as const;
 
-export const PUBLIC_DETAIL_FIELDS = [...PUBLIC_LIST_FIELDS, "about", "industries", "starting_price"] as const;
+export const PUBLIC_DETAIL_FIELDS = [...PUBLIC_LIST_FIELDS, "industries", "starting_price"] as const;
 
 export interface PublicPro {
   id: string;
@@ -41,6 +42,8 @@ export interface PublicPro {
 }
 
 const ABOUT_MAX = 600;
+// A short bio in search results; the profile (get_tax_pro) gives up to ABOUT_MAX
+const LIST_ABOUT_MAX = 240;
 const PROFILE_PATH = /^\/profile\/(business|user)\/[A-Za-z0-9._~-]{1,120}$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -69,7 +72,9 @@ export function toPublicPro(raw: unknown, siteBaseUrl: string, src: string): Pub
 
   const city = str(r.city, 80);
   const state = typeof r.state === "string" && /^[A-Z]{2}$/.test(r.state) ? r.state : undefined;
-  const location = city && state ? `${city}, ${state}` : city ?? state;
+  // A city is only shown with its state ("Austin, TX"): a city alone (for example "New York" for a pro who serves only
+  // California) misleads, so it is left out and the states served speak for the pro
+  const location = city && state ? `${city}, ${state}` : state;
 
   const rating = num(r.rating);
   const reviewCount = num(r.reviewCount);
@@ -91,6 +96,7 @@ export function toPublicPro(raw: unknown, siteBaseUrl: string, src: string): Pub
   // States served: a pro can live in one state and serve another, so the assistant needs both to judge the fit
   const states = strList(r.statesServed, 60)?.filter((x) => /^[A-Z]{2}$/.test(x));
   set("states_served", states?.length ? states : undefined);
+  set("about", str(r.about, 4000)?.slice(0, LIST_ABOUT_MAX).trim() || undefined);
   set("profile_url", path ? `${siteBaseUrl}${path}?src=${encodeURIComponent(src)}` : undefined);
   return pro;
 }
@@ -99,8 +105,9 @@ export function toPublicProDetail(raw: unknown, siteBaseUrl: string, src: string
   const pro = toPublicPro(raw, siteBaseUrl, src);
   if (!pro) return undefined;
   const r = raw as Raw;
-  const about = str(r.about, 4000)?.slice(0, ABOUT_MAX);
+  const about = str(r.about, 4000)?.slice(0, ABOUT_MAX).trim();
   if (about) pro.about = about;
+  else delete pro.about;
   const industries = strList(r.industries);
   if (industries) pro.industries = industries;
   // Only when the pro shows a price publicly: the backend sends startingPrice only in that case.

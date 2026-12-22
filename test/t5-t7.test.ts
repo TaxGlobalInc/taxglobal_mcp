@@ -28,6 +28,21 @@ describe("MCP-T5 limits", () => {
     await t.close();
   });
 
+  it("a known assistant gets its own, higher per-IP limit (its users share IPs)", async () => {
+    const t = await startTarget(backend, { env: { RATE_LIMIT_PER_IP: "2", RATE_LIMIT_PER_ASSISTANT_IP: "6" } });
+    const claude = await connect(t.url, "claude-ai", "Claude-User");
+    const out: string[] = [];
+    for (let i = 0; i < 8; i++) out.push(textOf(await claude.callTool({ name: "get_prices", arguments: {} })));
+    expect(out.slice(0, 6).every((x) => x !== BUSY)).toBe(true);
+    expect(out.slice(6)).toEqual([BUSY, BUSY]);
+    // an unknown client from the same IP still has the normal limit
+    const other = await connect(t.url, "limit-test");
+    const o: string[] = [];
+    for (let i = 0; i < 3; i++) o.push(textOf(await other.callTool({ name: "get_prices", arguments: {} })));
+    expect(o).toEqual([expect.not.stringContaining("busy"), expect.not.stringContaining("busy"), BUSY]);
+    await t.close();
+  });
+
   it("a ceiling per client name applies across IPs", async () => {
     const t = await startTarget(backend, { env: { RATE_LIMIT_PER_CLIENT: "3" } });
     const c = await connect(t.url, "same-client", "SameClient/1.0");

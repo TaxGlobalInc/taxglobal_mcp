@@ -1,5 +1,5 @@
 # prices.yaml - must match taxglobal.com/pricing. The product owner approves every change.
-version: prices-2026-12b
+version: prices-2026-12c
 options:
   - id: self_file
     name: Self-file
@@ -7,7 +7,7 @@ options:
     billing: One-time fee for the tax year
     includes:
       - Federal and state return
-      - 3 years of audit protection
+      - 3 years of audit support
       - Free live help from a tax pro while you file, up to 30 minutes
   - id: basic_filing
     name: Basic Filing
