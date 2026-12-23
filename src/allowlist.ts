@@ -44,7 +44,8 @@ export interface PublicPro {
 const ABOUT_MAX = 600;
 // A short bio in search results; the profile (get_tax_pro) gives up to ABOUT_MAX
 const LIST_ABOUT_MAX = 240;
-const PROFILE_PATH = /^\/profile\/(business|user)\/[A-Za-z0-9._~-]{1,120}$/;
+// The signed-in profile, or the pro's public page (SCRUM-719): /cpa/{state}/{city}/{pro}, which opens without an account
+const PROFILE_PATH = /^\/(?:profile\/(?:business|user)\/[A-Za-z0-9._~-]{1,120}|cpa(?:\/[a-z0-9-]{1,120}){3})$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const str = (v: unknown, max = 200): string | undefined => {
