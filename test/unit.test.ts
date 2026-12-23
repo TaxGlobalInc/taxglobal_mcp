@@ -32,6 +32,13 @@ describe("allow-list", () => {
     expect(toPublicPro({ name: "x" }, "https://t.com", "mcp_other")).toBeUndefined();
     expect(toPublicPro({ id: "a", name: "x", profilePath: "https://evil.com" }, "https://t.com", "mcp_other")!.profile_url).toBeUndefined();
   });
+  it("links to the public page when the backend sends one (SCRUM-719)", () => {
+    const url = (profilePath: string) => toPublicPro({ id: "a", name: "x", profilePath }, "https://t.com", "mcp_claude")!.profile_url;
+    expect(url("/cpa/california/san-diego/jane-lee-cpa")).toBe("https://t.com/cpa/california/san-diego/jane-lee-cpa?src=mcp_claude");
+    for (const bad of ["/cpa", "/cpa/california", "/cpa/a/b/c/d", "/cpa/a/b/../c", "//evil.com/a/b", "/cpa/a/b/c?x=1"]) {
+      expect(url(bad)).toBeUndefined();
+    }
+  });
   it("cuts about to 600 characters", () => {
     const pro = toPublicProDetail({ id: "a", name: "x", about: "word ".repeat(400) }, "https://t.com", "mcp_other")!;
     expect(pro.about!.length).toBeLessThanOrEqual(600);
