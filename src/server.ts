@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import express, { type Express, type Request } from "express";
@@ -6,6 +7,7 @@ import {
   MUSE_CHALLENGE,
   MUSE_CHALLENGE_ID,
   OPENAI_APPS_CHALLENGE,
+  SERVER_ICON_URL,
   SERVER_INSTRUCTIONS,
   SERVER_NAME,
   SERVER_TITLE,
@@ -13,9 +15,19 @@ import {
 } from "./constants.js";
 import { registerTools, type Deps, type RequestContext } from "./tools/index.js";
 
+// Read once at startup. The path is the same from src/ (dev, tests) and dist/ (production).
+const asset = (name: string) => readFileSync(new URL(`../assets/${name}`, import.meta.url));
+const ICON_PNG = asset("icon.png");
+const FAVICON_ICO = asset("favicon.ico");
+
 export function buildMcpServer(deps: Deps, ctx: RequestContext): McpServer {
   const server = new McpServer(
-    { name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION },
+    {
+      name: SERVER_NAME,
+      title: SERVER_TITLE,
+      version: SERVER_VERSION,
+      icons: [{ src: SERVER_ICON_URL, mimeType: "image/png", sizes: ["512x512"] }],
+    },
     { instructions: SERVER_INSTRUCTIONS },
   );
   registerTools(server, deps, ctx);
@@ -42,6 +54,12 @@ export function createApp(deps: Deps): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  const image = (type: string, body: Buffer) => (_req: Request, res: express.Response) => {
+    res.status(200).type(type).set("Cache-Control", "public, max-age=86400").send(body);
+  };
+  app.get("/icon.png", image("image/png", ICON_PNG));
+  app.get("/favicon.ico", image("image/x-icon", FAVICON_ICO));
 
   // Domain verification files: the value only, as plain text, HTTP 200, no redirect
   const plain = (value: string) => (_req: Request, res: express.Response) => {
