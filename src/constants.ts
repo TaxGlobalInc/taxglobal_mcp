@@ -2,6 +2,8 @@ export const NOTE = "General information, not tax advice.";
 
 export const SERVER_NAME = "taxglobal";
 export const SERVER_TITLE = "TaxGlobal";
+/** Absolute, public address of assets/icon.png: assistants fetch it from their own side. */
+export const SERVER_ICON_URL = "https://mcp.taxglobal.com/icon.png";
 export const SERVER_VERSION = "1.0.0";
 
 export const SERVER_INSTRUCTIONS =

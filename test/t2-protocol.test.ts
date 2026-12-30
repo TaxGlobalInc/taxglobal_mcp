@@ -1,7 +1,7 @@
 // MCP-T2: protocol. Tool names, descriptions, input schemas and annotations. (MCP Inspector: see README.)
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DESCRIPTIONS, TITLES } from "../src/tools/index.js";
-import { SERVER_INSTRUCTIONS } from "../src/constants.js";
+import { SERVER_ICON_URL, SERVER_INSTRUCTIONS } from "../src/constants.js";
 import { connect, startMockBackend, startTarget, type MockBackend, type Target } from "./helpers.js";
 
 let backend: MockBackend;
@@ -80,6 +80,22 @@ describe("MCP-T2", () => {
     const c = await connect(target.url);
     const r = await c.callTool({ name: "find_tax_pros", arguments: { need: "x", state: "texas" } }).catch((e) => e);
     expect(r instanceof Error || (r as { isError?: boolean }).isError).toBeTruthy();
+  });
+
+  it("advertises its icon and serves it, with a favicon", async () => {
+    const c = await connect(target.url);
+    const icon = c.getServerVersion()?.icons?.[0];
+    expect(icon).toEqual({ src: SERVER_ICON_URL, mimeType: "image/png", sizes: ["512x512"] });
+
+    const base = target.url.replace("/mcp", "");
+    const png = await fetch(`${base}${new URL(SERVER_ICON_URL).pathname}`);
+    expect(png.status).toBe(200);
+    expect(png.headers.get("content-type")).toBe("image/png");
+    expect(Buffer.from(await png.arrayBuffer()).subarray(1, 4).toString()).toBe("PNG");
+
+    const ico = await fetch(`${base}/favicon.ico`);
+    expect(ico.status).toBe(200);
+    expect(ico.headers.get("content-type")).toBe("image/x-icon");
   });
 
   it("health check and no GET stream", async () => {
